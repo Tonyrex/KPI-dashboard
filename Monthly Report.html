@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Technical Support Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#d8d8d0;
+  --surface:#f5f0e8;
+  --surface2:#ede8dc;
+  --border:#c8c0ae;
+  --border2:#b8ae9a;
+  --text:#2a2418;
+  --text2:#5a5040;
+  --text3:#9a9080;
+  --accent:#1a4480;
+  --accent-light:#e8eef8;
+  --green:#1a6b30;
+  --green-light:#e8f5ec;
+  --red:#c01820;
+  --red-light:#faeaea;
+  --amber:#b85800;
+  --amber-light:#fef3e2;
+  --purple:#5a2880;
+  --teal:#0a6878;
+  --font:'Plus Jakarta Sans',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:10px;
+  --r-sm:6px;
+  --shadow:0 2px 6px rgba(80,60,20,0.13),0 1px 2px rgba(80,60,20,0.08);
+  --shadow-sm:0 1px 3px rgba(80,60,20,0.10);
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.5;min-height:100vh}
+
+/* TOPBAR */
+.topbar{background:#2a2418;border-bottom:2px solid #c8c0ae;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:56px;box-shadow:var(--shadow-sm);position:sticky;top:0;z-index:200}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-ico{width:32px;height:32px;background:#c8a040;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.brand-ico svg{width:16px;height:16px;fill:#fff}
+.brand-name{font-size:16px;font-weight:700;letter-spacing:-0.01em;color:#f5f0e8}
+.brand-name span{color:#e8b840}
+.topbar-r{display:flex;align-items:center;gap:10px}
+.file-chip{font-size:11px;font-family:var(--mono);background:#3a3020;border:1px solid #5a5040;padding:3px 10px;border-radius:999px;color:#a89870;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-chip.on{background:#1a3a20;border-color:#4a8a4a;color:#78c878}
+
+/* UPLOAD */
+.upload-page{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 56px);padding:2rem;background:var(--bg)}
+.drop-zone{background:var(--surface);border:2px dashed var(--border2);border-radius:16px;padding:3rem 2rem;max-width:500px;width:100%;text-align:center;cursor:pointer;transition:all 0.2s;box-shadow:var(--shadow)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#1a4480;background:#e8eef8}
+.dz-ico{width:60px;height:60px;background:#e8eef8;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem}
+.dz-ico svg{width:28px;height:28px;fill:#1a4480}
+.dz-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px;letter-spacing:-0.02em}
+.dz-sub{font-size:12px;color:var(--text2);margin-bottom:1.5rem;line-height:1.7}
+.dz-btn{background:#1a4480;color:#fff;font-family:var(--font);font-size:13px;font-weight:600;padding:9px 22px;border-radius:var(--r-sm);border:none;cursor:pointer;transition:opacity 0.15s}
+.dz-btn:hover{opacity:0.85}
+#file-input{display:none}
+
+.map-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:1.5rem;max-width:680px;width:100%;margin-top:1.25rem;box-shadow:var(--shadow)}
+.map-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:.75rem}
+.map-sub{font-size:12px;color:var(--text2);margin-bottom:1rem}
+.map-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.map-row{display:flex;flex-direction:column;gap:4px}
+.map-label{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.06em}
+.map-row select{background:#f0ece0;border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:12px;padding:6px 8px;border-radius:var(--r-sm);outline:none;cursor:pointer;transition:border-color 0.15s}
+.map-row select:focus{border-color:#1a4480}
+.load-btn{background:#1a4480;color:#fff;font-family:var(--font);font-size:13px;font-weight:700;padding:9px 24px;border-radius:var(--r-sm);border:none;cursor:pointer;margin-top:1rem;width:100%;transition:opacity 0.15s}
+.load-btn:hover{opacity:0.85}
+
+/* MAIN */
+.main{padding:1.25rem 1.5rem 3rem;max-width:1600px;margin:0 auto;display:none}
+
+/* SLICER */
+.slicer-bar{background:#ede8dc;border:2px solid var(--border);border-radius:var(--r);padding:.875rem 1.2rem;margin-bottom:1.2rem;box-shadow:var(--shadow-sm)}
+.slicer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.slicer-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em}
+.slicer-btns{display:flex;gap:8px}
+.s-btn{background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:var(--font);font-size:11px;padding:4px 12px;border-radius:999px;cursor:pointer;transition:all 0.15s}
+.s-btn:hover{border-color:#c01820;color:#c01820}
+.s-btn.change{border-color:#1a4480;color:#1a4480}
+.s-btn.change:hover{background:#e8eef8}
+.mpills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.mpill{padding:4px 11px;border-radius:999px;font-size:11px;font-weight:500;border:1px solid var(--border2);background:#f0ece0;color:var(--text2);cursor:pointer;transition:all 0.15s;user-select:none}
+.mpill:hover{border-color:#1a4480;color:#1a4480}
+.mpill.active{background:#1a4480;border-color:#1a4480;color:#fff}
+.sdropdowns{display:flex;flex-wrap:wrap;gap:10px}
+.sdrop{display:flex;flex-direction:column;gap:3px}
+.sdrop-lbl{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em}
+.sdrop select{background:#f0ece0;border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:12px;padding:5px 24px 5px 8px;border-radius:var(--r-sm);outline:none;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239a9080'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;transition:border-color 0.15s;min-width:120px}
+.sdrop select:focus,.sdrop select:hover{border-color:#1a4480}
+
+/* GRAND TOTAL CARD */
+.grand-total{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:1.25rem 1.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.grand-total::before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,#fdf8ee 0%,#f5f0e0 100%);z-index:0}
+.gt-inner{position:relative;z-index:1}
+.gt-label{font-size:16px;font-weight:700;color:#c87820;font-style:italic;margin-bottom:4px;letter-spacing:0.01em}
+.gt-value{font-size:58px;font-weight:700;color:#1a1408;letter-spacing:-0.04em;font-family:var(--mono);line-height:1}
+.gt-sub{font-size:11px;color:var(--text3);margin-top:6px}
+
+/* KPI CARDS */
+.kpi-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:1.2rem}
+.kpi{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:.875rem 1.1rem;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r) var(--r) 0 0}
+.kpi.blue::before{background:#1a4480}
+.kpi.green::before{background:#1a6b30}
+.kpi.red::before{background:#c01820}
+.kpi.amber::before{background:#b85800}
+.kpi-lbl{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px}
+.kpi-val{font-size:26px;font-weight:700;letter-spacing:-0.03em;font-family:var(--mono)}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:3px}
+.kpi-sub b{font-weight:600}
+
+/* GRID LAYOUTS */
+.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:1.2rem}
+.row-2-1{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:12px;margin-bottom:1.2rem}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem}
+.row-3-mid{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;margin-bottom:1.2rem}
+
+/* CHART CARDS */
+.cc{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem;box-shadow:var(--shadow-sm)}
+.cc-title{font-size:11px;font-weight:700;color:#5a5040;text-transform:none;letter-spacing:0.01em;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;font-style:italic}
+
+/* LEGEND */
+.leg{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);font-weight:500}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* BARS */
+.bar-item{margin-bottom:6px}
+.bar-meta{display:flex;justify-content:space-between;margin-bottom:2px}
+.bar-name{font-size:11px;color:var(--text2);font-weight:500}
+.bar-num{font-size:11px;color:var(--text);font-family:var(--mono);font-weight:700}
+.bar-track{background:#ddd8cc;border-radius:2px;height:18px;overflow:hidden;border:1px solid var(--border)}
+.bar-fill{height:100%;border-radius:1px;transition:width 0.5s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;justify-content:flex-end;padding-right:5px}
+.bar-val{font-size:10px;font-weight:700;color:#fff;font-family:var(--mono)}
+
+/* EXEC ROWS */
+.erow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.erow:last-child{border-bottom:none}
+.eav{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0}
+.einfo{flex:1;min-width:0}
+.ename{font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esub{font-size:9px;color:var(--text3)}
+.ecnt{font-size:15px;font-weight:700;color:var(--text);font-family:var(--mono)}
+
+/* TABLE */
+.table-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:1.2rem}
+.table-hdr{padding:.75rem 1.1rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);background:#e8e0d0}
+.table-ttl{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em}
+.table-cnt{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:#e0d8c8;padding:7px 12px;text-align:left;font-size:9px;font-weight:700;color:#5a5040;text-transform:uppercase;letter-spacing:0.07em;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody td{padding:7px 12px;border-bottom:1px solid var(--border);color:var(--text);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#ede8dc}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:9px;font-weight:600;letter-spacing:0.03em}
+.bc{background:#faeaea;color:#c01820;border:1px solid #f0b8b8}
+.be{background:#e8eef8;color:#1a4480;border:1px solid #b8ccf0}
+.bs{background:#e8f5ec;color:#1a6b30;border:1px solid #b0d8b8}
+.bp{background:#fef3e2;color:#b85800;border:1px solid #f0d090}
+tfoot td{padding:7px 12px;background:#e0d8c8;font-weight:700;border-top:2px solid var(--border2)}
+.no-data{text-align:center;padding:1.5rem;color:var(--text3);font-size:12px;font-style:italic}
+.empty{text-align:center;padding:2.5rem;color:var(--text3);font-size:12px}
+
+@media(max-width:1024px){.row-3,.row-2-1,.row-3-mid{grid-template-columns:1fr 1fr}.kpi-strip{grid-template-columns:1fr 1fr 1fr}.main,.upload-page{padding:1rem}.map-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.row-3,.row-2-1,.row-3-mid,.row-2,.kpi-strip{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-ico"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg></div>
+    <span class="brand-name">Technical Support <span>Dashboard</span></span>
+  </div>
+  <div class="topbar-r">
+    <span class="file-chip" id="file-chip">No file loaded</span>
+  </div>
+</div>
+
+<!-- UPLOAD PAGE -->
+<div class="upload-page" id="upload-page">
+  <div class="drop-zone" id="drop-zone">
+    <div class="dz-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM12 17l-4-4h2.5v-4h3v4H16l-4 4z"/></svg></div>
+    <p class="dz-title">Upload your Excel / CSV file</p>
+    <p class="dz-sub">Drop your <strong>.xlsx</strong>, <strong>.xls</strong> or <strong>.csv</strong> file here.<br/>All charts auto-build from your data instantly.</p>
+    <label class="dz-btn" for="file-input">Choose file</label>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv"/>
+  </div>
+  <div class="map-card" id="map-card" style="display:none">
+    <p class="map-title">Map your columns</p>
+    <p class="map-sub">Headers detected from your sheet. Match them to dashboard fields (leave blank to skip).</p>
+    <div class="map-grid" id="map-grid"></div>
+    <button class="load-btn" onclick="loadDash()">Build Dashboard</button>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div class="main" id="main">
+
+  <!-- SLICER -->
+  <div class="slicer-bar">
+    <div class="slicer-top">
+      <span class="slicer-lbl">Filters</span>
+      <div class="slicer-btns">
+        <button class="s-btn" onclick="resetFilters()">Reset all</button>
+        <button class="s-btn change" onclick="changeFile()">Change file</button>
+      </div>
+    </div>
+    <div class="mpills" id="mpills"></div>
+    <div class="sdropdowns" id="sdropdowns"></div>
+  </div>
+
+  <!-- ROW 1: GRAND TOTAL + ENQUIRY/COMPLAINT BAR + QUERY SOURCE DONUT -->
+  <div class="row-2-1">
+    <!-- Grand total + exec donut -->
+    <div class="cc">
+      <p class="cc-title">Total queries by executive</p>
+      <div style="position:relative;height:200px"><canvas id="exec-donut" role="img" aria-label="Executive donut chart">Executive breakdown.</canvas></div>
+      <div class="leg" id="exec-donut-leg"></div>
+    </div>
+
+    <!-- Centre: grand total + enq/complaint bar -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="grand-total">
+        <div class="gt-inner">
+          <p class="gt-label">Grand Total</p>
+          <p class="gt-value" id="grand-total">0</p>
+          <p class="gt-sub" id="grand-sub">Total queries loaded</p>
+        </div>
+      </div>
+      <div class="cc" style="flex:1">
+        <p class="cc-title">Enquiry vs Complaint</p>
+        <div style="position:relative;height:140px"><canvas id="enq-comp-chart" role="img" aria-label="Enquiry vs Complaint bar chart">Enquiry and Complaint counts.</canvas></div>
+        <div class="leg" id="enq-comp-leg"></div>
+      </div>
+    </div>
+
+    <!-- Query source donut -->
+    <div class="cc">
+      <p class="cc-title">% split by query source</p>
+      <div style="position:relative;height:200px"><canvas id="source-donut" role="img" aria-label="Query source donut chart">Query source breakdown.</canvas></div>
+      <div class="leg" id="source-donut-leg"></div>
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip" id="kpi-strip"></div>
+
+  <!-- ROW 2: PRODUCT CATEGORY DONUT + AREA/LOCATION BARS + LANGUAGE BARS -->
+  <div class="row-3-mid">
+    <div class="cc">
+      <p class="cc-title">% split by product category</p>
+      <div style="position:relative;height:210px"><canvas id="cat-donut" role="img" aria-label="Product category donut chart">Category breakdown.</canvas></div>
+      <div class="leg" id="cat-donut-leg"></div>
+    </div>
+    <div class="cc">
+      <p class="cc-title">Area wise received queries</p>
+      <div id="area-bars"></div>
+    </div>
+    <div class="cc">
+      <p class="cc-title">Language distribution</p>
+      <div id="lang-bars"></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: PLATFORM PIVOT TABLE + MULTI-LINE CHART -->
+  <div class="row-2" style="grid-template-columns:1fr 1.5fr">
+    <div class="cc">
+      <p class="cc-title">Platform — Complaint vs Enquiry</p>
+      <div class="table-scroll">
+        <table style="font-size:12px;width:100%">
+          <thead><tr>
+            <th style="text-align:left;padding:7px 10px">Platform</th>
+            <th style="text-align:right;padding:7px 10px;color:#dc2626">Complaint</th>
+            <th style="text-align:right;padding:7px 10px;color:#16a34a">Enquiry</th>
+            <th style="text-align:right;padding:7px 10px">Grand Total</th>
+          </tr></thead>
+          <tbody id="platform-pivot-body"></tbody>
+          <tfoot id="platform-pivot-foot"></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="cc">
+      <p class="cc-title">Platform — Complaint vs Enquiry line</p>
+      <div style="position:relative;height:260px"><canvas id="platform-line-chart" role="img" aria-label="Platform complaint vs enquiry line chart">Platform trend.</canvas></div>
+      <div class="leg" id="platform-line-leg"></div>
+    </div>
+  </div>
+
+  <!-- ROW 4: CURRENT VS PREV MONTH BY CATEGORY -->
+  <div class="cc" style="margin-bottom:1.2rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;flex-wrap:wrap;gap:8px">
+      <p class="cc-title" style="margin:0;border:none;padding:0">Current vs previous month — queries by product category</p>
+      <div class="leg" id="month-comp-leg"></div>
+    </div>
+    <div style="position:relative;height:300px"><canvas id="month-comp-chart" role="img" aria-label="Current vs previous month product category comparison">Month comparison.</canvas></div>
+  </div>
+
+  <!-- ROW 5: EXEC CONTRIBUTION -->
+  <div class="cc" style="margin-bottom:1.2rem">
+    <p class="cc-title">Executive contribution</p>
+    <div id="exec-contrib"></div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-hdr">
+      <span class="table-ttl">Query log</span>
+      <span class="table-cnt" id="table-cnt"></span>
+    </div>
+    <div class="table-scroll">
+      <table><thead id="t-head"></thead><tbody id="t-body"></tbody></table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const PAL=["#3a6db8","#2a8a48","#c83020","#c87820","#6a3898","#0878a0","#b83870","#508820","#d05818","#1878b8","#885000","#207858"];
+const CHART_BG="#f5f0e8";
+const GRID_CLR="#d8d0c0";
+const TICK_CLR="#8a8070";
+const CHARTS={};
+
+// Register datalabels plugin globally
+Chart.register(ChartDataLabels);
+
+const FIELDS=[
+  {k:"date",    l:"Date"},
+  {k:"exec",    l:"Executive name"},
+  {k:"platform",l:"Platform / Source"},
+  {k:"type",    l:"Query type"},
+  {k:"customer",l:"Customer name"},
+  {k:"contact", l:"Customer contact"},
+  {k:"category",l:"Product category"},
+  {k:"prodType",l:"Product type"},
+  {k:"product", l:"Product name"},
+  {k:"model",   l:"TV / Model"},
+  {k:"serial",  l:"Serial number"},
+  {k:"issue",   l:"Issue"},
+  {k:"solution",l:"Solution"},
+  {k:"location",l:"Location / Zone"},
+  {k:"lang",    l:"Language"},
+];
+
+let RAW=[],cMap={},selMonths=[],sheetHdrs=[];
+
+/* ---- UPLOAD ---- */
+const dz=document.getElementById("drop-zone");
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag-over")});
+dz.addEventListener("dragleave",()=>dz.classList.remove("drag-over"));
+dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag-over");if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
+document.getElementById("file-input").addEventListener("change",e=>{if(e.target.files[0])handleFile(e.target.files[0])});
+dz.addEventListener("click",()=>document.getElementById("file-input").click());
+
+function handleFile(f){
+  const r=new FileReader();
+  r.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:"array",cellDates:true});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const json=XLSX.utils.sheet_to_json(ws,{raw:false,dateNF:"YYYY-MM-DD"});
+    if(!json.length){alert("Sheet appears empty.");return;}
+    sheetHdrs=Object.keys(json[0]);
+    RAW=json;
+    document.getElementById("file-chip").textContent=f.name;
+    document.getElementById("file-chip").classList.add("on");
+    buildMapper();
+  };
+  r.readAsArrayBuffer(f);
+}
+
+function buildMapper(){
+  const g=document.getElementById("map-grid");
+  g.innerHTML="";
+  FIELDS.forEach(f=>{
+    const auto=sheetHdrs.find(h=>{
+      const hn=h.toLowerCase().replace(/[^a-z]/g,"");
+      const fn=f.l.toLowerCase().replace(/[^a-z]/g,"").slice(0,6);
+      return hn.includes(fn)||fn.includes(hn.slice(0,5));
+    });
+    const d=document.createElement("div");d.className="map-row";
+    d.innerHTML=`<span class="map-label">${f.l}</span>
+      <select id="m_${f.k}">
+        <option value="">— skip —</option>
+        ${sheetHdrs.map(h=>`<option value="${h}"${h===auto?" selected":""}>${h}</option>`).join("")}
+      </select>`;
+    g.appendChild(d);
+  });
+  document.getElementById("map-card").style.display="block";
+}
+
+function loadDash(){
+  cMap={};
+  FIELDS.forEach(f=>{const v=document.getElementById("m_"+f.k).value;if(v)cMap[f.k]=v;});
+  if(!cMap.date&&!cMap.exec){alert("Please map at least Date or Executive.");return;}
+
+  RAW=RAW.map(r=>{
+    const o={_raw:r};
+    FIELDS.forEach(f=>{o[f.k]=cMap[f.k]?String(r[cMap[f.k]]||"").trim():"";});
+    const d=new Date(o.date);
+    o._ok=!isNaN(d);
+    if(o._ok){o._y=d.getFullYear();o._m=d.getMonth();o._mk=o._y+"-"+String(o._m).padStart(2,"0");o._ml=MONTHS[o._m]+" '"+String(o._y).slice(2);}
+    return o;
+  });
+
+  document.getElementById("upload-page").style.display="none";
+  document.getElementById("main").style.display="block";
+  buildSlicers();
+  applyFilters();
+}
+
+/* ---- SLICERS ---- */
+function buildSlicers(){
+  const seen=new Set(),months=[];
+  RAW.filter(r=>r._ok).sort((a,b)=>a._mk.localeCompare(b._mk)).forEach(r=>{
+    if(!seen.has(r._mk)){seen.add(r._mk);months.push(r);}
+  });
+  const mp=document.getElementById("mpills");
+  mp.innerHTML=`<span class="mpill active" data-all="1" onclick="toggleM(this)">All months</span>`;
+  months.forEach(r=>{
+    const p=document.createElement("span");p.className="mpill";p.dataset.mk=r._mk;p.textContent=r._ml;
+    p.onclick=function(){toggleM(this)};mp.appendChild(p);
+  });
+
+  const sd=document.getElementById("sdropdowns");sd.innerHTML="";
+  ["exec","platform","type","location","category","lang"].filter(k=>cMap[k]).forEach(k=>{
+    const vals=[...new Set(RAW.map(r=>r[k]).filter(Boolean))].sort();
+    if(!vals.length)return;
+    const def=FIELDS.find(f=>f.k===k);
+    const d=document.createElement("div");d.className="sdrop";
+    d.innerHTML=`<span class="sdrop-lbl">${def.l}</span>
+      <select id="sd_${k}" onchange="applyFilters()">
+        <option value="">All</option>
+        ${vals.map(v=>`<option>${v}</option>`).join("")}
+      </select>`;
+    sd.appendChild(d);
+  });
+}
+
+function toggleM(el){
+  if(el.dataset.all){
+    selMonths=[];
+    document.querySelectorAll(".mpill").forEach(p=>p.classList.remove("active"));
+    el.classList.add("active");
+  } else {
+    document.querySelector(".mpill[data-all]").classList.remove("active");
+    el.classList.toggle("active");
+    selMonths=[...document.querySelectorAll(".mpill:not([data-all]).active")].map(p=>p.dataset.mk);
+    if(!selMonths.length)document.querySelector(".mpill[data-all]").classList.add("active");
+  }
+  applyFilters();
+}
+
+function getFiltered(){
+  return RAW.filter(r=>{
+    if(selMonths.length&&!selMonths.includes(r._mk))return false;
+    for(const k of ["exec","platform","type","location","category","lang"]){
+      if(!cMap[k])continue;
+      const el=document.getElementById("sd_"+k);
+      if(el&&el.value&&r[k]!==el.value)return false;
+    }
+    return true;
+  });
+}
+
+function resetFilters(){
+  selMonths=[];
+  document.querySelectorAll(".mpill").forEach(p=>p.classList.remove("active"));
+  const ap=document.querySelector(".mpill[data-all]");if(ap)ap.classList.add("active");
+  document.querySelectorAll(".sdropdowns select").forEach(s=>s.value="");
+  applyFilters();
+}
+
+function applyFilters(){
+  const d=getFiltered();
+  renderGrandTotal(d);
+  renderKPIs(d);
+  renderExecDonut(d);
+  renderEnqComp(d);
+  renderSourceDonut(d);
+  renderCatDonut(d);
+  renderAreaBars(d);
+  renderLangBars(d);
+  renderPlatformPivot(d);
+  renderMonthComparison(d);
+  renderExecContrib(d);
+  renderTable(d);
+}
+
+/* ---- HELPERS ---- */
+function cntBy(arr,key){return arr.reduce((a,r)=>{const v=r[key]||"Unknown";a[v]=(a[v]||0)+1;return a;},{});}
+function mkChart(id,cfg){if(CHARTS[id])CHARTS[id].destroy();CHARTS[id]=new Chart(document.getElementById(id),cfg);return CHARTS[id];}
+function mkLeg(id,labels,colors){document.getElementById(id).innerHTML=labels.map((l,i)=>`<span class="leg-item"><span class="leg-dot" style="background:${colors[i%colors.length]}"></span>${l}</span>`).join("");}
+
+function donutCfg(labels,data,colors){
+  const total=data.reduce((a,b)=>a+b,0)||1;
+  return {
+    type:"doughnut",
+    data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:3,borderColor:CHART_BG}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw.toLocaleString()} (${Math.round(ctx.raw/total*100)}%)`}},
+        datalabels:{
+          color:'#fff',
+          font:{weight:'700',size:11,family:"'JetBrains Mono'"},
+          formatter:(val,ctx)=>{
+            const pct=Math.round(val/total*100);
+            return pct>=5?val.toLocaleString():'';
+          },
+          anchor:'center',align:'center',
+          textShadowBlur:3,textShadowColor:'rgba(0,0,0,0.4)'
+        }
+      },
+      cutout:"52%"
+    }
+  };
+}
+
+/* ---- GRAND TOTAL ---- */
+function renderGrandTotal(d){
+  document.getElementById("grand-total").textContent=d.length.toLocaleString();
+  const execs=[...new Set(d.map(r=>r.exec).filter(Boolean))].length;
+  document.getElementById("grand-sub").textContent=`Across ${execs} executive${execs!==1?"s":""} · ${[...new Set(d.map(r=>r.location).filter(Boolean))].length} location(s)`;
+}
+
+/* ---- KPIs ---- */
+function renderKPIs(d){
+  const tot=d.length;
+  const comp=d.filter(r=>r.type.toLowerCase().includes("complaint")).length;
+  const enq=d.filter(r=>r.type.toLowerCase().includes("enquiry")||r.type.toLowerCase().includes("inquiry")).length;
+  const cards=[
+    {l:"Total queries",v:tot,s:`<b>${[...new Set(d.map(r=>r.exec).filter(Boolean))].length}</b> executive(s)`,cls:"blue"},
+    {l:"Complaints",v:comp,s:`<b>${tot?Math.round(comp/tot*100):0}%</b> of total`,cls:"red"},
+    {l:"Enquiries",v:enq,s:`<b>${tot?Math.round(enq/tot*100):0}%</b> of total`,cls:"amber"},
+  ];
+  document.getElementById("kpi-strip").innerHTML=cards.map(c=>`
+    <div class="kpi ${c.cls}">
+      <p class="kpi-lbl">${c.l}</p>
+      <p class="kpi-val">${c.v.toLocaleString()}</p>
+      <p class="kpi-sub">${c.s}</p>
+    </div>`).join("");
+}
+
+/* ---- EXEC DONUT ---- */
+function renderExecDonut(d){
+  if(!cMap.exec){return;}
+  const cnt=cntBy(d,"exec");
+  const labs=Object.keys(cnt),vals=Object.values(cnt);
+  const colors=labs.map((_,i)=>PAL[i%PAL.length]);
+  mkChart("exec-donut",donutCfg(labs,vals,colors));
+  mkLeg("exec-donut-leg",labs.map((l,i)=>`${l} (${Math.round(vals[i]/(vals.reduce((a,b)=>a+b,0)||1)*100)}%)`),colors);
+}
+
+/* ---- ENQ vs COMPLAINT BAR ---- */
+function renderEnqComp(d){
+  const enq=d.filter(r=>r.type.toLowerCase().includes("enquiry")||r.type.toLowerCase().includes("inquiry")).length;
+  const comp=d.filter(r=>r.type.toLowerCase().includes("complaint")).length;
+  const other=d.length-enq-comp;
+  const datasets=[
+    {label:"Enquiry",data:[enq],backgroundColor:"#2a8a48",borderRadius:4,borderSkipped:false},
+    {label:"Complaint",data:[comp],backgroundColor:"#c83020",borderRadius:4,borderSkipped:false},
+  ];
+  if(other>0) datasets.push({label:"Other",data:[other],backgroundColor:"#c87820",borderRadius:4,borderSkipped:false});
+  mkChart("enq-comp-chart",{
+    type:"bar",
+    data:{labels:["COUNT"],datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toLocaleString()}`}},
+        datalabels:{
+          color:'#fff',
+          anchor:'center',align:'center',
+          font:{weight:'700',size:14,family:"'JetBrains Mono'"},
+          formatter:v=>v>0?v.toLocaleString():'',
+          textShadowBlur:3,textShadowColor:'rgba(0,0,0,0.4)'
+        }
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{color:TICK_CLR,font:{size:10}},border:{color:GRID_CLR}},
+        y:{grid:{color:GRID_CLR},ticks:{color:TICK_CLR,font:{size:10}},beginAtZero:true,border:{color:GRID_CLR}}
+      }
+    }
+  });
+  document.getElementById("enq-comp-leg").innerHTML=[
+    {l:`Enquiry (${enq.toLocaleString()})`,c:"#2a8a48"},
+    {l:`Complaint (${comp.toLocaleString()})`,c:"#c83020"},
+    ...(other>0?[{l:`Other (${other})`,c:"#c87820"}]:[])
+  ].map(x=>`<span class="leg-item"><span class="leg-dot" style="background:${x.c}"></span>${x.l}</span>`).join("");
+}
+
+/* ---- SOURCE DONUT ---- */
+function renderSourceDonut(d){
+  if(!cMap.platform){document.getElementById("source-donut-leg").innerHTML="<p class='no-data'>Platform column not mapped</p>";return;}
+  const cnt=cntBy(d,"platform");
+  const labs=Object.keys(cnt),vals=Object.values(cnt);
+  const colors=labs.map((_,i)=>PAL[(i+2)%PAL.length]);
+  mkChart("source-donut",donutCfg(labs,vals,colors));
+  mkLeg("source-donut-leg",labs.map((l,i)=>`${l} (${Math.round(vals[i]/(vals.reduce((a,b)=>a+b,0)||1)*100)}%)`),colors);
+}
+
+/* ---- CATEGORY DONUT ---- */
+function renderCatDonut(d){
+  if(!cMap.category){document.getElementById("cat-donut-leg").innerHTML="<p class='no-data'>Category column not mapped</p>";return;}
+  const cnt=cntBy(d,"category");
+  const labs=Object.keys(cnt),vals=Object.values(cnt);
+  const colors=labs.map((_,i)=>PAL[(i+4)%PAL.length]);
+  mkChart("cat-donut",donutCfg(labs,vals,colors));
+  mkLeg("cat-donut-leg",labs.map((l,i)=>`${l} (${Math.round(vals[i]/(vals.reduce((a,b)=>a+b,0)||1)*100)}%)`),colors);
+}
+
+/* ---- AREA BARS (horizontal) ---- */
+function renderAreaBars(d){
+  const el=document.getElementById("area-bars");
+  if(!cMap.location){el.innerHTML="<p class='no-data'>Location column not mapped</p>";return;}
+  const cnt=cntBy(d,"location");
+  const entries=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const max=entries.length?entries[0][1]:1;
+  el.innerHTML=entries.map(([k,v],i)=>`
+    <div class="bar-item">
+      <div class="bar-meta"><span class="bar-name">${k}</span></div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.max(Math.round(v/max*100),8)}%;background:${PAL[i%PAL.length]}">
+          <span class="bar-val">${v.toLocaleString()}</span>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+/* ---- LANGUAGE BARS ---- */
+function renderLangBars(d){
+  const el=document.getElementById("lang-bars");
+  if(!cMap.lang){el.innerHTML="<p class='no-data'>Language column not mapped</p>";return;}
+  const cnt=cntBy(d,"lang");
+  const entries=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  const max=entries.length?entries[0][1]:1;
+  el.innerHTML=entries.map(([k,v],i)=>`
+    <div class="bar-item">
+      <div class="bar-meta"><span class="bar-name">${k}</span></div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.max(Math.round(v/max*100),10)}%;background:${PAL[(i+1)%PAL.length]}">
+          <span class="bar-val">${v.toLocaleString()}</span>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+/* ---- PLATFORM PIVOT TABLE + LINE CHART ---- */
+function renderPlatformPivot(d){
+  if(!cMap.platform){
+    document.getElementById("platform-pivot-body").innerHTML=`<tr><td colspan="4" class="no-data">Platform column not mapped</td></tr>`;
+    return;
+  }
+  const platforms=[...new Set(d.map(r=>r.platform).filter(Boolean))].sort();
+  const rows=platforms.map(p=>{
+    const items=d.filter(r=>r.platform===p);
+    const comp=items.filter(r=>r.type.toLowerCase().includes("complaint")).length;
+    const enq=items.filter(r=>r.type.toLowerCase().includes("enquiry")||r.type.toLowerCase().includes("inquiry")).length;
+    const tot=items.length;
+    return{p,comp,enq,tot};
+  }).sort((a,b)=>b.tot-a.tot);
+
+  const totComp=rows.reduce((s,r)=>s+r.comp,0);
+  const totEnq=rows.reduce((s,r)=>s+r.enq,0);
+  const totAll=rows.reduce((s,r)=>s+r.tot,0);
+
+  document.getElementById("platform-pivot-body").innerHTML=rows.map(r=>`
+    <tr>
+      <td style="padding:6px 10px;font-weight:500">${r.p}</td>
+      <td style="padding:6px 10px;text-align:right;color:#dc2626;font-family:var(--mono)">${r.comp.toLocaleString()}</td>
+      <td style="padding:6px 10px;text-align:right;color:#16a34a;font-family:var(--mono)">${r.enq.toLocaleString()}</td>
+      <td style="padding:6px 10px;text-align:right;font-weight:700;font-family:var(--mono)">${r.tot.toLocaleString()}</td>
+    </tr>`).join("");
+
+  document.getElementById("platform-pivot-foot").innerHTML=`
+    <tr style="border-top:2px solid var(--border2)">
+      <td style="padding:7px 10px;font-weight:700">Grand Total</td>
+      <td style="padding:7px 10px;text-align:right;font-weight:700;color:#dc2626;font-family:var(--mono)">${totComp.toLocaleString()}</td>
+      <td style="padding:7px 10px;text-align:right;font-weight:700;color:#16a34a;font-family:var(--mono)">${totEnq.toLocaleString()}</td>
+      <td style="padding:7px 10px;text-align:right;font-weight:700;font-family:var(--mono)">${totAll.toLocaleString()}</td>
+    </tr>`;
+
+  const labels=rows.map(r=>r.p);
+  mkChart("platform-line-chart",{
+    type:"line",
+    data:{labels,datasets:[
+      {label:"Complaint",data:rows.map(r=>r.comp),borderColor:"#c83020",backgroundColor:"rgba(200,48,32,0.07)",pointBackgroundColor:"#c83020",pointRadius:5,pointHoverRadius:7,tension:0.35,fill:true,borderWidth:2.5},
+      {label:"Enquiry",  data:rows.map(r=>r.enq), borderColor:"#2a8a48",backgroundColor:"rgba(42,138,72,0.07)", pointBackgroundColor:"#2a8a48", pointRadius:5,pointHoverRadius:7,tension:0.35,fill:true,borderWidth:2.5},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{mode:"index",intersect:false,callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toLocaleString()}`}},
+        datalabels:{
+          color:ctx=>ctx.dataset.borderColor,
+          anchor:'top',align:'top',offset:2,
+          font:{weight:'700',size:10,family:"'JetBrains Mono'"},
+          formatter:v=>v>0?v.toLocaleString():'',
+          backgroundColor:'rgba(245,240,232,0.7)',
+          borderRadius:3,padding:{top:1,bottom:1,left:3,right:3}
+        }
+      },
+      scales:{
+        x:{grid:{color:GRID_CLR},ticks:{color:TICK_CLR,font:{size:10},maxRotation:35},border:{color:GRID_CLR}},
+        y:{grid:{color:GRID_CLR},ticks:{color:TICK_CLR,font:{size:10}},beginAtZero:true,border:{color:GRID_CLR}}
+      }
+    }
+  });
+  document.getElementById("platform-line-leg").innerHTML=[
+    {l:"Complaint",c:"#c83020"},{l:"Enquiry",c:"#2a8a48"}
+  ].map(x=>`<span class="leg-item"><span class="leg-dot" style="background:${x.c}"></span>${x.l}</span>`).join("");
+}
+
+/* ---- CURRENT VS PREVIOUS MONTH COMPARISON (by product category) ---- */
+function renderMonthComparison(d){
+  const el=document.getElementById("month-comp-chart");
+  if(!cMap.category||!cMap.date){
+    document.getElementById("month-comp-leg").innerHTML="<span style='font-size:11px;color:var(--text3)'>Category & Date columns needed</span>";
+    return;
+  }
+  const allMonths=[...new Set(d.filter(r=>r._ok).map(r=>r._mk))].sort();
+  if(allMonths.length<1){
+    document.getElementById("month-comp-leg").innerHTML="<span style='font-size:11px;color:var(--text3)'>Not enough data</span>";
+    return;
+  }
+  const curMk=allMonths[allMonths.length-1];
+  const prevMk=allMonths.length>=2?allMonths[allMonths.length-2]:null;
+  const curLabel=d.find(r=>r._mk===curMk)?._ml||curMk;
+  const prevLabel=prevMk?(d.find(r=>r._mk===prevMk)?._ml||prevMk):null;
+
+  const categories=[...new Set(d.map(r=>r.category).filter(Boolean))].sort();
+  const curData=categories.map(c=>d.filter(r=>r._mk===curMk&&r.category===c).length);
+  const prevData=prevMk?categories.map(c=>d.filter(r=>r._mk===prevMk&&r.category===c).length):null;
+
+  const datasets=[
+    {label:curLabel,data:curData,borderColor:"#3a6db8",backgroundColor:"rgba(58,109,184,0.06)",
+     pointBackgroundColor:"#3a6db8",pointStyle:"circle",pointRadius:6,pointHoverRadius:8,
+     tension:0.3,fill:false,borderWidth:2.5
+    }
+  ];
+  if(prevData){
+    datasets.push({
+      label:prevLabel,data:prevData,borderColor:"#c83020",backgroundColor:"rgba(200,48,32,0.06)",
+      pointBackgroundColor:"#c83020",pointStyle:"rectRot",pointRadius:6,pointHoverRadius:8,
+      tension:0.3,fill:false,borderWidth:2.5
+    });
+  }
+
+  mkChart("month-comp-chart",{
+    type:"line",
+    data:{labels:categories,datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{mode:"index",intersect:false,callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toLocaleString()}`}},
+        datalabels:{
+          color:ctx=>ctx.dataset.borderColor,
+          anchor:'top',align:'top',offset:3,
+          font:{weight:'700',size:10,family:"'JetBrains Mono'"},
+          formatter:v=>v>0?v.toLocaleString():'',
+          backgroundColor:'rgba(245,240,232,0.75)',
+          borderRadius:3,padding:{top:1,bottom:1,left:3,right:3}
+        }
+      },
+      scales:{
+        x:{grid:{color:GRID_CLR},ticks:{color:TICK_CLR,font:{size:10},maxRotation:45,minRotation:35},border:{color:GRID_CLR}},
+        y:{grid:{color:GRID_CLR},ticks:{color:TICK_CLR,font:{size:10}},beginAtZero:true,border:{color:GRID_CLR}}
+      },
+      layout:{padding:{top:20}}
+    }
+  });
+
+  document.getElementById("month-comp-leg").innerHTML=[
+    {l:curLabel,c:"#3a6db8",shape:"circle"},
+    ...(prevLabel?[{l:prevLabel,c:"#c83020",shape:"square"}]:[])
+  ].map(x=>`<span class="leg-item"><span class="leg-dot" style="background:${x.c};border-radius:${x.shape==="circle"?"50%":"2px"}"></span>${x.l}</span>`).join("");
+}
+
+/* ---- EXEC CONTRIB ---- */
+function renderExecContrib(d){
+  const el=document.getElementById("exec-contrib");
+  if(!cMap.exec){el.innerHTML="<p class='no-data'>Executive column not mapped</p>";return;}
+  const cnt=cntBy(d,"exec");
+  const entries=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  const total=entries.reduce((s,[,v])=>s+v,0)||1;
+  const av=["#3a6db8","#2a8a48","#c83020","#c87820","#6a3898","#0878a0","#b83870","#508820"];
+  el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:0;width:100%">`+entries.map(([k,v],i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;flex:1;min-width:160px;border-right:1px solid var(--border);position:relative">
+      <div class="eav" style="background:${av[i%av.length]}20;color:${av[i%av.length]};width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">${k.substring(0,2).toUpperCase()}</div>
+      <div style="flex:1;min-width:0">
+        <p style="font-size:12px;font-weight:600;color:var(--text);margin:0">${k}</p>
+        <p style="font-size:10px;color:var(--text3);margin:0">${Math.round(v/total*100)}% share · ${v.toLocaleString()} queries</p>
+      </div>
+      <span style="font-size:18px;font-weight:700;color:var(--text);font-family:var(--mono);letter-spacing:-0.02em;white-space:nowrap">${v.toLocaleString()}</span>
+    </div>`).join("")+`</div>`;
+}
+
+/* ---- TABLE ---- */
+function renderTable(d){
+  document.getElementById("table-cnt").textContent=d.length.toLocaleString()+" records";
+  const mf=FIELDS.filter(f=>cMap[f.k]);
+  document.getElementById("t-head").innerHTML=`<tr>${mf.map(f=>`<th>${f.l}</th>`).join("")}</tr>`;
+  if(!d.length){document.getElementById("t-body").innerHTML=`<tr><td colspan="${mf.length}"><div class="empty">No records match the selected filters.</div></td></tr>`;return;}
+  document.getElementById("t-body").innerHTML=d.map(r=>`<tr>${mf.map(f=>{
+    if(f.k==="type"){const v=r[f.k];const cls=v.toLowerCase().includes("complaint")?"bc":"be";return`<td><span class="badge ${cls}">${v||"—"}</span></td>`;}
+    if(f.k==="solution"){const v=r[f.k];const s=v.toLowerCase();const cls=(s.includes("solved")||s.includes("explained"))?"bs":"bp";return`<td><span class="badge ${cls}">${v||"—"}</span></td>`;}
+    if(f.k==="date")return`<td style="font-family:var(--mono);font-size:10px">${r[f.k]||"—"}</td>`;
+    return`<td>${r[f.k]||"—"}</td>`;
+  }).join("")}</tr>`).join("");
+}
+
+function changeFile(){
+  document.getElementById("main").style.display="none";
+  document.getElementById("upload-page").style.display="flex";
+  document.getElementById("map-card").style.display="none";
+  document.getElementById("file-chip").textContent="No file loaded";
+  document.getElementById("file-chip").classList.remove("on");
+  document.getElementById("file-input").value="";
+  RAW=[];selMonths=[];
+  Object.values(CHARTS).forEach(c=>{try{c.destroy();}catch(e){}});
+}
+</script>
+</body>
+</html>
